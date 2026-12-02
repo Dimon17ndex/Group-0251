@@ -2078,6 +2078,7 @@ await openSheet(updatedTask, disciplineColor);
 
                 ['title',       'Заголовок',                           'text',     true,  'Название задания'],
                 ['date',        'Дата',                                'date',     true,  ''],
+                ['time',        'Время',                               'time',     false, ''],
                 ['type',        'Тип',                                 'select',   false, ''],
                 ['description', 'Описание (заголовок внутри)',         'textarea', false, ''],
                 ['content',     'Текст задания',                       'textarea', false, ''],
@@ -2143,6 +2144,12 @@ await openSheet(updatedTask, disciplineColor);
 
             const dateInput = createBody.querySelector('input[name="date"]');
             if (dateInput) dateInput.value = new Date().toISOString().slice(0, 10);
+
+                        const timeInput = createBody.querySelector('input[name="time"]');
+            if (timeInput) {
+                const now = new Date();
+                timeInput.value = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+            }
 
                         // Предпросмотр будущего ID (финальный присвоит Apps Script)
             let maxNum = 0;
@@ -2242,6 +2249,15 @@ await openSheet(updatedTask, disciplineColor);
                         if (el.required && !v) missing.push(el.name);
                     }
                 });
+
+
+                // Объединяем дату и время для правильного формата в таблице
+                if (task.date && task.time) {
+                    task.date = task.date + ' ' + task.time + ':00'; // добавляем секунды
+                } else if (task.date) {
+                    task.date = task.date + ' 00:00:00';
+                }
+                 delete task.time; // удаляем, так как время уже внутри date
 
                 if (missing.length) {
                     alert('Заполните обязательные поля: ' + missing.join(', '));
