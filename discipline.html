@@ -2083,7 +2083,7 @@ await openSheet(updatedTask, disciplineColor);
         // ==========================================
 
         // ⚠️ Вставьте сюда URL вашего Apps Script и секрет
-        const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxmrnDAEnIjcrnc71fIT3RQsjqIHYa5WxCmUrGFbuABMfNyrBhfHAtqK_lZLgL9cXVZ/exec';
+        const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzfDKFdObKhCX4h7vcBj2BzNXzaYhzNyWE4uKTqnz2bTRzdjwKCfYpBNwAKVjb5HTQG/exec';
         const APPS_SCRIPT_SECRET = 'geo2025_secret_a8f3k2';
 
         const createSheet = document.getElementById('createSheet');
@@ -2300,10 +2300,11 @@ await openSheet(updatedTask, disciplineColor);
                 const task = {};
                 const missing = [];
 
-                inputs.forEach(el => {
-                    if (el.name) { // Убираем исключение для taskId
+                                inputs.forEach(el => {
+                    if (el.name) {
                         const v = el.value.trim();
                         task[el.name] = v;
+                        // Для обязательных проверяем только видимые поля
                         if (el.required && !v) missing.push(el.name);
                     }
                 });
