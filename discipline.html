@@ -854,6 +854,14 @@
                 </button>
             </div>
             <div class="task-sheet-body" id="taskSheetBody"></div>
+            
+            <!-- НОВАЯ КНОПКА РЕДАКТИРОВАНИЯ (FAB) -->
+            <button type="button" id="fabEditTask" class="fab-add-task" aria-label="Редактировать задание" style="display: none;">
+                <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 20h9"></path>
+                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                </svg>
+            </button>
         </div>
     </div>
 
@@ -1835,17 +1843,31 @@
 
     bodyEl.scrollTop = 0;
 
+    // Показываем кнопку редактирования, если это админ
+    const fabEdit = document.getElementById('fabEditTask');
+    if (fabEdit) {
+        if (currentUserId && ADMIN_IDS.includes(currentUserId)) {
+            fabEdit.style.display = 'flex';
+        } else {
+            fabEdit.style.display = 'none';
+        }
+    }
+
     sheetActive = true;
     sheet.classList.add('active');
     document.body.style.overflow = 'hidden';
 }
 
-        function closeSheet() {
+            function closeSheet() {
             if (!sheetActive) return;
             sheetActive = false;
             resetDrag();
+            
+            const fabEdit = document.getElementById('fabEditTask');
+            if (fabEdit) fabEdit.style.display = 'none'; // <--- ДОБАВИТЬ ЭТО
+
             sheet.classList.remove('active');
-            document.body.style.overflow = ''; // Возвращаем скролл
+            document.body.style.overflow = '';
             bodyEl.scrollTop = 0;
         }
 
@@ -2071,11 +2093,11 @@ await openSheet(updatedTask, disciplineColor);
         const fabAdd      = document.getElementById('fabAddTask');
         let createSheetActive = false;
 
-        function buildCreateForm(disciplineId) {
+                // Обновляем форму, чтобы она могла заполняться данными
+        function buildCreateForm(disciplineId, initialData = null) {
             createBody.innerHTML = '';
 
             const fields = [
-
                 ['title',       'Заголовок',                           'text',     true,  'Название задания'],
                 ['date',        'Дата',                                'date',     true,  ''],
                 ['time',        'Время',                               'time',     false, ''],
@@ -2089,7 +2111,6 @@ await openSheet(updatedTask, disciplineColor);
 
             fields.forEach(([key, label, type, required, placeholder]) => {
                 const wrap = document.createElement('label');
-
                 const labelText = document.createElement('div');
                 labelText.textContent = label;
                 wrap.appendChild(labelText);
@@ -2114,7 +2135,18 @@ await openSheet(updatedTask, disciplineColor);
                 input.placeholder = placeholder || '';
                 input.required = required;
 
-                                if (key === 'title') {
+                // Если есть данные для редактирования — заполняем поля
+                if (initialData) {
+                    if (key === 'date' && initialData.date) {
+                        input.value = initialData.date.split(' ')[0] || '';
+                    } else if (key === 'time' && initialData.date && initialData.date.includes(' ')) {
+                        input.value = initialData.date.split(' ')[1].slice(0, 5) || ''; // отсекаем секунды
+                    } else if (initialData[key]) {
+                        input.value = initialData[key];
+                    }
+                }
+
+                if (key === 'title') {
                     input.addEventListener('input', () => {
                         const suggested = createTitle.getAttribute('data-suggested-id') || 'Название задания';
                         createTitle.textContent = input.value.trim() || suggested;
@@ -2136,34 +2168,50 @@ await openSheet(updatedTask, disciplineColor);
             hiddenColor.name = 'color';
             hiddenColor.value = DISCIPLINES[disciplineId] ? DISCIPLINES[disciplineId].color : '#0066ff';
             createBody.appendChild(hiddenColor);
+
+            // Если редактируем, сохраняем taskId в скрытое поле
+            if (initialData && initialData.taskId) {
+                const hiddenId = document.createElement('input');
+                hiddenId.type = 'hidden';
+                hiddenId.name = 'taskId';
+                hiddenId.value = initialData.taskId;
+                createBody.appendChild(hiddenId);
+            }
         }
 
-        function openCreateSheet() {
+        function openCreateSheet(editData = null) {
             const disciplineId = getParam('id') || 'history-geo';
-            buildCreateForm(disciplineId);
+            buildCreateForm(disciplineId, editData);
 
-            const dateInput = createBody.querySelector('input[name="date"]');
-            if (dateInput) dateInput.value = new Date().toISOString().slice(0, 10);
+            if (!editData) {
+                // Ставим сегодняшнюю дату и время, если это создание
+                const dateInput = createBody.querySelector('input[name="date"]');
+                if (dateInput) dateInput.value = new Date().toISOString().slice(0, 10);
 
-                        const timeInput = createBody.querySelector('input[name="time"]');
-            if (timeInput) {
-                const now = new Date();
-                timeInput.value = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
-            }
-
-                        // Предпросмотр будущего ID (финальный присвоит Apps Script)
-            let maxNum = 0;
-            document.querySelectorAll('.task-card').forEach(card => {
-                const id = card.getAttribute('data-task-id') || '';
-                const m = id.match(new RegExp('^' + disciplineId + '-(\\d+)$'));
-                if (m) {
-                    const n = parseInt(m[1], 10);
-                    if (n > maxNum) maxNum = n;
+                const timeInput = createBody.querySelector('input[name="time"]');
+                if (timeInput) {
+                    const now = new Date();
+                    timeInput.value = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
                 }
-            });
-            const suggestedId = disciplineId + '-' + (maxNum + 1);
-            createTitle.textContent = suggestedId;
-            createTitle.setAttribute('data-suggested-id', suggestedId);
+
+                // Предпросмотр ID
+                let maxNum = 0;
+                document.querySelectorAll('.task-card').forEach(card => {
+                    const id = card.getAttribute('data-task-id') || '';
+                    const m = id.match(new RegExp('^' + disciplineId + '-(\\d+)$'));
+                    if (m) {
+                        const n = parseInt(m[1], 10);
+                        if (n > maxNum) maxNum = n;
+                    }
+                });
+                const suggestedId = disciplineId + '-' + (maxNum + 1);
+                createTitle.textContent = suggestedId;
+                createTitle.setAttribute('data-suggested-id', suggestedId);
+            } else {
+                // Если редактируем, ставим заголовок из данных
+                createTitle.textContent = editData.title || 'Редактирование';
+                createTitle.setAttribute('data-suggested-id', editData.title || '');
+            }
 
             createSheetActive = true;
             createSheet.classList.add('active');
@@ -2181,6 +2229,16 @@ await openSheet(updatedTask, disciplineColor);
             createSheet.classList.remove('active');
             document.body.style.overflow = '';
             createBody.innerHTML = '';
+        }
+
+        const fabEditTask = document.getElementById('fabEditTask');
+        if (fabEditTask) {
+            fabEditTask.addEventListener('click', () => {
+                if (currentOpenTaskData) {
+                    closeSheet(); // Закрываем просмотр
+                    setTimeout(() => openCreateSheet(currentOpenTaskData), 300); // Открываем редактирование
+                }
+            });
         }
 
         if (fabAdd) fabAdd.addEventListener('click', openCreateSheet);
@@ -2243,21 +2301,23 @@ await openSheet(updatedTask, disciplineColor);
                 const missing = [];
 
                                 inputs.forEach(el => {
-                    if (el.name && el.name !== 'taskId') {
+                    if (el.name) {
                         const v = el.value.trim();
                         task[el.name] = v;
+                        // Для обязательных проверяем только видимые поля
                         if (el.required && !v) missing.push(el.name);
                     }
                 });
 
-
-                // Объединяем дату и время для правильного формата в таблице
                 if (task.date && task.time) {
-                    task.date = task.date + ' ' + task.time + ':00'; // добавляем секунды
+                    task.date = task.date + ' ' + task.time + ':00';
                 } else if (task.date) {
                     task.date = task.date + ' 00:00:00';
                 }
-                 delete task.time; // удаляем, так как время уже внутри date
+                delete task.time;
+
+                // Если в форме есть taskId — значит мы редактируем
+                const isEdit = !!task.taskId;
 
                 if (missing.length) {
                     alert('Заполните обязательные поля: ' + missing.join(', '));
@@ -2267,11 +2327,11 @@ await openSheet(updatedTask, disciplineColor);
                 createSave.classList.add('spinning');
 
                 try {
-                    await fetch(APPS_SCRIPT_URL, {
+                        await fetch(APPS_SCRIPT_URL, {
                         method: 'POST',
                         mode: 'no-cors',
                         headers: { 'Content-Type': 'text/plain' },
-                        body: JSON.stringify({ secret: APPS_SCRIPT_SECRET, task })
+                        body: JSON.stringify({ secret: APPS_SCRIPT_SECRET, task, isEdit }) // <--- ДОБАВЛЕН isEdit
                     });
 
                     closeCreateSheet();
