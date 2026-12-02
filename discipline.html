@@ -730,6 +730,67 @@
             fill: #0066ff; 
             stroke: #0066ff;
         }
+
+        .fab-add-task {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #0066ff;
+  border: none;
+  cursor: pointer;
+  display: none; /* показываем только когда есть права */
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 14px rgba(0, 102, 255, 0.4);
+  z-index: 99999;
+  transition: transform 0.15s ease, box-shadow 0.2s ease;
+}
+.fab-add-task:hover { transform: scale(1.06); box-shadow: 0 6px 18px rgba(0,102,255,0.5); }
+.fab-add-task:active { transform: scale(0.96); }
+.fab-add-task svg { width: 26px; height: 26px; display: block; }
+
+@media (max-width: 700px) {
+  .fab-add-task { right: 16px; bottom: 16px; width: 52px; height: 52px; }
+  .fab-add-task svg { width: 24px; height: 24px; }
+}
+
+        /* === Стили формы создания задания === */
+        #createSheetBody label {
+            display: block;
+            margin-bottom: 14px;
+            font-size: 0.9rem;
+            color: #444;
+        }
+        #createSheetBody label > div:first-child {
+            margin-bottom: 6px;
+            font-weight: 600;
+        }
+        #createSheetBody input,
+        #createSheetBody textarea,
+        #createSheetBody select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 0.95rem;
+            box-sizing: border-box;
+            background: #fff;
+            color: #222;
+            transition: border-color 0.2s ease;
+        }
+        #createSheetBody input:focus,
+        #createSheetBody textarea:focus,
+        #createSheetBody select:focus {
+            outline: none;
+            border-color: #0066ff;
+        }
+        #createSheetBody textarea { resize: vertical; }
+        #createSheetSave.spinning svg { animation: spin 0.8s linear infinite; }
+
     </style>
 </head>
 <body>
@@ -753,6 +814,14 @@
             Назад
         </button>
     </header>
+
+<button type="button" id="fabAddTask" class="fab-add-task" aria-label="Добавить задание">
+  <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none"
+       stroke="#fff" stroke-width="2.5" stroke-linecap="round">
+    <line x1="12" y1="5" x2="12" y2="19"/>
+    <line x1="5" y1="12" x2="19" y2="12"/>
+  </svg>
+</button>
 
     <main>
         <div id="disciplineRoot"></div>
@@ -788,6 +857,46 @@
         </div>
     </div>
 
+    <!-- === ШТОРКА СОЗДАНИЯ ЗАДАНИЯ === -->
+    <div id="createSheet" class="task-sheet">
+        <div class="task-sheet-content">
+            <div class="task-sheet-handle" id="createSheetHandle"></div>
+
+            <div class="task-sheet-header">
+                <!-- Левая: шестерёнка (заглушка) -->
+                <button class="note-btn" id="createSheetSettingsBtn" aria-label="Настройки" disabled
+                        style="opacity:0.5;cursor:default;">
+                    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none"
+                         stroke="#000" stroke-width="1.6" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="3"/>
+                        <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>
+                    </svg>
+                </button>
+
+                <!-- Центр: пустая синяя плашка -->
+                <div class="task-sheet-title-wrapper">
+                    <div class="task-sheet-title-badge" id="createSheetTitle"
+                         style="background:#0066ff; min-width:200px; max-width:100%;">
+                        Название задания
+                    </div>
+                </div>
+
+                <!-- Правая: галочка (сохранить) -->
+                <button class="task-sheet-close" id="createSheetSave" aria-label="Сохранить"
+                        style="display:flex;align-items:center;justify-content:center;color:#0066ff;
+                               padding:4px;border-radius:50%;transition:background 0.2s ease;flex-shrink:0;">
+                    <svg viewBox="0 0 24 24" width="24" height="24" xmlns="http://www.w3.org/2000/svg"
+                         fill="none" stroke="currentColor" stroke-width="2.4"
+                         stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="20 6 9 17 4 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="task-sheet-body" id="createSheetBody"></div>
+        </div>
+    </div>
+
     <!-- Лайтбокс для полноэкранного просмотра картинок -->
     <div id="lightbox" class="lightbox" onclick="closeLightbox(event)">
         <button class="lightbox-close" onclick="closeLightbox(event)" aria-label="Закрыть">
@@ -819,10 +928,27 @@
             }
         }
 
+                // ⚠️ Список ID админов (узнать свой можно в консоли: 
+        // (await supabaseClient.auth.getSession()).data.session?.user?.id)
+                const ADMIN_IDS = [
+            '1f28d4a4-b0b6-4ec6-a0b8-1e03a10b1af3'
+        ];
+
         async function checkSession() {
             if (!supabaseClient) return;
             const { data: { session } } = await supabaseClient.auth.getSession();
             currentUserId = session ? session.user.id : null;
+
+            // Показываем FAB, если пользователь админ.
+            // Пока ADMIN_IDS пуст — кнопка НЕ появится.
+            const fab = document.getElementById('fabAddTask');
+            if (fab) {
+                if (currentUserId && ADMIN_IDS.includes(currentUserId)) {
+                    fab.style.display = 'flex';
+                } else {
+                    fab.style.display = 'none';
+                }
+            }
         }
 
         initSupabase();
@@ -1928,6 +2054,221 @@ await openSheet(updatedTask, disciplineColor);
                     }
                 )
                 .subscribe();
+        }
+
+        // ==========================================
+        // 14. СОЗДАНИЕ ЗАДАНИЯ (FAB + шторка)
+        // ==========================================
+
+        // ⚠️ Вставьте сюда URL вашего Apps Script и секрет
+        const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxmrnDAEnIjcrnc71fIT3RQsjqIHYa5WxCmUrGFbuABMfNyrBhfHAtqK_lZLgL9cXVZ/exec';
+        const APPS_SCRIPT_SECRET = 'geo2025_secret_a8f3k2';
+
+        const createSheet = document.getElementById('createSheet');
+        const createBody  = document.getElementById('createSheetBody');
+        const createSave  = document.getElementById('createSheetSave');
+        const createTitle = document.getElementById('createSheetTitle');
+        const fabAdd      = document.getElementById('fabAddTask');
+        let createSheetActive = false;
+
+        function buildCreateForm(disciplineId) {
+            createBody.innerHTML = '';
+
+            const fields = [
+
+                ['title',       'Заголовок',                           'text',     true,  'Название задания'],
+                ['date',        'Дата',                                'date',     true,  ''],
+                ['type',        'Тип',                                 'select',   false, ''],
+                ['description', 'Описание (заголовок внутри)',         'textarea', false, ''],
+                ['content',     'Текст задания',                       'textarea', false, ''],
+                ['attachments', 'Вложения (ссылки через пробел)',      'textarea', false, 'https://... https://...'],
+                ['captions',    'Подписи (по одной на строку)',        'textarea', false, ''],
+                ['files',       'Дополнительно (текст)',               'textarea', false, '']
+            ];
+
+            fields.forEach(([key, label, type, required, placeholder]) => {
+                const wrap = document.createElement('label');
+
+                const labelText = document.createElement('div');
+                labelText.textContent = label;
+                wrap.appendChild(labelText);
+
+                let input;
+                if (type === 'textarea') {
+                    input = document.createElement('textarea');
+                    input.rows = 4;
+                } else if (type === 'select') {
+                    input = document.createElement('select');
+                    [['', '—'], ['lecture', 'Лекция'], ['practice', 'Практика']].forEach(([v, t]) => {
+                        const o = document.createElement('option');
+                        o.value = v; o.textContent = t;
+                        input.appendChild(o);
+                    });
+                } else {
+                    input = document.createElement('input');
+                    input.type = type;
+                }
+
+                input.name = key;
+                input.placeholder = placeholder || '';
+                input.required = required;
+
+                                if (key === 'title') {
+                    input.addEventListener('input', () => {
+                        const suggested = createTitle.getAttribute('data-suggested-id') || 'Название задания';
+                        createTitle.textContent = input.value.trim() || suggested;
+                    });
+                }
+
+                wrap.appendChild(input);
+                createBody.appendChild(wrap);
+            });
+
+            const hidden = document.createElement('input');
+            hidden.type = 'hidden';
+            hidden.name = 'discipline_id';
+            hidden.value = disciplineId;
+            createBody.appendChild(hidden);
+
+            const hiddenColor = document.createElement('input');
+            hiddenColor.type = 'hidden';
+            hiddenColor.name = 'color';
+            hiddenColor.value = DISCIPLINES[disciplineId] ? DISCIPLINES[disciplineId].color : '#0066ff';
+            createBody.appendChild(hiddenColor);
+        }
+
+        function openCreateSheet() {
+            const disciplineId = getParam('id') || 'history-geo';
+            buildCreateForm(disciplineId);
+
+            const dateInput = createBody.querySelector('input[name="date"]');
+            if (dateInput) dateInput.value = new Date().toISOString().slice(0, 10);
+
+                        // Предпросмотр будущего ID (финальный присвоит Apps Script)
+            let maxNum = 0;
+            document.querySelectorAll('.task-card').forEach(card => {
+                const id = card.getAttribute('data-task-id') || '';
+                const m = id.match(new RegExp('^' + disciplineId + '-(\\d+)$'));
+                if (m) {
+                    const n = parseInt(m[1], 10);
+                    if (n > maxNum) maxNum = n;
+                }
+            });
+            const suggestedId = disciplineId + '-' + (maxNum + 1);
+            createTitle.textContent = suggestedId;
+            createTitle.setAttribute('data-suggested-id', suggestedId);
+
+            createSheetActive = true;
+            createSheet.classList.add('active');
+            document.body.style.overflow = 'hidden';
+
+            setTimeout(() => {
+                const first = createBody.querySelector('input');
+                if (first) first.focus();
+            }, 350);
+        }
+
+        function closeCreateSheet() {
+            if (!createSheetActive) return;
+            createSheetActive = false;
+            createSheet.classList.remove('active');
+            document.body.style.overflow = '';
+            createBody.innerHTML = '';
+        }
+
+        if (fabAdd) fabAdd.addEventListener('click', openCreateSheet);
+
+        if (createSheet) {
+            // Закрытие по клику на фон
+            createSheet.addEventListener('click', (e) => {
+                if (e.target === createSheet) closeCreateSheet();
+            });
+
+            // Свайп вниз по ручке/шапке (как у шторки задания)
+            const createHandle = document.getElementById('createSheetHandle');
+            const createHeader = createSheet.querySelector('.task-sheet-header');
+            const createContent = createSheet.querySelector('.task-sheet-content');
+            let cStartY = 0, cCurrentY = 0, cDragging = false;
+
+            function cStart(e) {
+                if (!createSheetActive) return;
+                const t = e.target;
+                if (!(createHandle && createHandle.contains(t)) &&
+                    !(createHeader && createHeader.contains(t))) return;
+                cDragging = true;
+                cStartY = e.type.includes('mouse') ? e.clientY : e.touches[0].clientY;
+                cCurrentY = cStartY;
+                createContent.style.transition = 'none';
+            }
+
+            function cMove(e) {
+                if (!cDragging || !createSheetActive) return;
+                cCurrentY = e.type.includes('mouse') ? e.clientY : e.touches[0].clientY;
+                const dy = cCurrentY - cStartY;
+                if (dy > 0) createContent.style.transform = `translateY(${dy}px)`;
+            }
+
+            function cEnd() {
+                if (!cDragging) return;
+                cDragging = false;
+                createContent.style.transition = '';
+                createContent.style.transform = '';
+                if (cCurrentY - cStartY > 100) closeCreateSheet();
+                cStartY = cCurrentY = 0;
+            }
+
+            [createHandle, createHeader].forEach(el => {
+                if (!el) return;
+                el.addEventListener('mousedown', cStart);
+                el.addEventListener('touchstart', cStart, { passive: true });
+            });
+            window.addEventListener('mousemove', cMove);
+            window.addEventListener('mouseup', cEnd);
+            window.addEventListener('touchmove', cMove, { passive: true });
+            window.addEventListener('touchend', cEnd);
+            window.addEventListener('touchcancel', cEnd);
+        }
+
+        if (createSave) {
+            createSave.addEventListener('click', async () => {
+                const inputs = createBody.querySelectorAll('input, textarea, select');
+                const task = {};
+                const missing = [];
+
+                                inputs.forEach(el => {
+                    if (el.name && el.name !== 'taskId') {
+                        const v = el.value.trim();
+                        task[el.name] = v;
+                        if (el.required && !v) missing.push(el.name);
+                    }
+                });
+
+                if (missing.length) {
+                    alert('Заполните обязательные поля: ' + missing.join(', '));
+                    return;
+                }
+
+                createSave.classList.add('spinning');
+
+                try {
+                    await fetch(APPS_SCRIPT_URL, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        headers: { 'Content-Type': 'text/plain' },
+                        body: JSON.stringify({ secret: APPS_SCRIPT_SECRET, task })
+                    });
+
+                    closeCreateSheet();
+
+                    // Перерисовываем список через 2 сек, чтобы Google успел записать
+                    setTimeout(() => render(), 2000);
+
+                } catch (err) {
+                    alert('Ошибка отправки: ' + err.message);
+                } finally {
+                    createSave.classList.remove('spinning');
+                }
+            });
         }
 
                         render().then(() => {
