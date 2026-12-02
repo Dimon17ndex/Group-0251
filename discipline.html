@@ -2300,11 +2300,10 @@ await openSheet(updatedTask, disciplineColor);
                 const task = {};
                 const missing = [];
 
-                                inputs.forEach(el => {
-                    if (el.name) {
+                inputs.forEach(el => {
+                    if (el.name) { // Убираем исключение для taskId
                         const v = el.value.trim();
                         task[el.name] = v;
-                        // Для обязательных проверяем только видимые поля
                         if (el.required && !v) missing.push(el.name);
                     }
                 });
