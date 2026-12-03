@@ -2241,7 +2241,7 @@ await openSheet(updatedTask, disciplineColor);
             });
         }
 
-        if (fabAdd) fabAdd.addEventListener('click', openCreateSheet);
+        if (fabAdd) fabAdd.addEventListener('click', () => openCreateSheet(null));
 
         if (createSheet) {
             // Закрытие по клику на фон
